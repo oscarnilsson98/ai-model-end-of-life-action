@@ -65,8 +65,11 @@ what makes an explicit monitor necessary — without it, drift is silent.
 The job keeps one issue titled `Upstream contract drift detected`. Its description always
 carries the newest report and is edited in place, which notifies no one; a comment is added
 only when what drifted changes, so a new SDK major still reaches the maintainer without a
-daily repeat of drift already on record. Once a run observes no drift — after the baseline
-or pins are updated in a reviewed change — the job closes the issue itself. It reports:
+daily repeat of drift already on record. For a pin, "what drifted" is the package, its
+qualified version, and the latest *major*: a provider shipping another patch inside a major
+already reported updates the description but posts no comment. Once a run observes no
+drift — after the baseline or pins are updated in a reviewed change — the job closes the
+issue itself. It reports:
 
 - **Upstream feed drift** — fields or serving platforms the source has started or stopped
   publishing, compared against `.github/upstream-contract-baseline.json`. Review the

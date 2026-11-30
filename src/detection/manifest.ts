@@ -14,7 +14,7 @@ export type DetectorQualificationEntry = {
   sourceUrl: string;
 };
 
-export const DETECTOR_MANIFEST_VERSION = "3.0.0-10";
+export const DETECTOR_MANIFEST_VERSION = "3.0.0-11";
 
 /** Syntax baselines reviewed for the v3.0 rule set; repository packages are never installed. */
 export const DETECTOR_QUALIFICATION: readonly DetectorQualificationEntry[] =
@@ -34,26 +34,26 @@ export const DETECTOR_QUALIFICATION: readonly DetectorQualificationEntry[] =
     Object.freeze({
       ecosystem: "npm",
       package: "@anthropic-ai/sdk",
-      version: "0.112.4",
-      sourceUrl: "https://www.npmjs.com/package/@anthropic-ai/sdk/v/0.112.4",
+      version: "1.14.0",
+      sourceUrl: "https://www.npmjs.com/package/@anthropic-ai/sdk/v/1.14.0",
     }),
     Object.freeze({
       ecosystem: "pypi",
       package: "anthropic",
-      version: "1.8.0",
-      sourceUrl: "https://pypi.org/project/anthropic/1.8.0/",
+      version: "2.14.0",
+      sourceUrl: "https://pypi.org/project/anthropic/2.14.0/",
     }),
     Object.freeze({
       ecosystem: "npm",
       package: "@google/genai",
-      version: "2.13.0",
-      sourceUrl: "https://www.npmjs.com/package/@google/genai/v/2.13.0",
+      version: "3.6.1",
+      sourceUrl: "https://www.npmjs.com/package/@google/genai/v/3.6.1",
     }),
     Object.freeze({
       ecosystem: "pypi",
       package: "google-genai",
-      version: "2.13.0",
-      sourceUrl: "https://pypi.org/project/google-genai/2.13.0/",
+      version: "3.6.1",
+      sourceUrl: "https://pypi.org/project/google-genai/3.6.1/",
     }),
     Object.freeze({
       ecosystem: "npm",

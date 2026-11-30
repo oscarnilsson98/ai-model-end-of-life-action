@@ -103,6 +103,19 @@ function describe(entry: PinDrift): string {
   return `${entry.package} (${entry.ecosystem}): qualified ${entry.pinned}, latest ${entry.latest}`;
 }
 
+/**
+ * What the drift issue's fingerprint is computed from. The report line names the exact latest
+ * release, which moves with every patch a provider ships, so fingerprinting the report posted
+ * a "drift changed" comment for each one. Only the pin and the latest major say whether there
+ * is something new to re-qualify.
+ */
+export function driftIdentity(entry: PinDrift): string {
+  const latestMajor = majorOf(entry.latest);
+  return `${entry.package} (${entry.ecosystem}): qualified ${entry.pinned}, latest major ${
+    latestMajor ?? entry.latest
+  }`;
+}
+
 export async function runDetectorPinCheck(): Promise<void> {
   const drift = await collectPinDrift();
   if (drift.length === 0) {
@@ -129,7 +142,12 @@ export async function runDetectorPinCheck(): Promise<void> {
   const outputPath = process.env.GITHUB_OUTPUT;
   if (outputPath !== undefined && outputPath !== "") {
     const existing = await Bun.file(outputPath).text().catch(() => "");
-    await Bun.write(outputPath, `${existing}drift<<__DRIFT__\n${lines.join("\n")}\n__DRIFT__\n`);
+    const identity = major.map(driftIdentity);
+    await Bun.write(
+      outputPath,
+      `${existing}drift<<__DRIFT__\n${lines.join("\n")}\n__DRIFT__\n` +
+        `identity<<__IDENTITY__\n${identity.join("\n")}\n__IDENTITY__\n`,
+    );
   }
 }
 
