@@ -194,6 +194,15 @@ describe("v3 detectors", () => {
         "audio.translations.create",
         `client.audio.translations.create({ model: "gpt-old", file })`,
       ],
+      // The structured-output helpers. openai 7 removed the old `beta.chat.completions.parse`.
+      [
+        "responses.parse",
+        `client.responses.parse({ model: "gpt-old", input: "hi", text: { format } })`,
+      ],
+      [
+        "chat.completions.parse",
+        `client.chat.completions.parse({ model: "gpt-old", messages: [], response_format: format })`,
+      ],
     ];
 
     for (const [chain, call] of javascript) {
@@ -239,6 +248,11 @@ describe("v3 detectors", () => {
       [
         "audio.translations.create",
         `client.audio.translations.create(model="gpt-old", file=handle)`,
+      ],
+      ["responses.parse", `client.responses.parse(model="gpt-old", input="hi", text_format=Answer)`],
+      [
+        "chat.completions.parse",
+        `client.chat.completions.parse(model="gpt-old", messages=[], response_format=Answer)`,
       ],
     ];
 
@@ -2033,9 +2047,9 @@ client.messages.create(model="gpt-old", messages=[])
   test("resolves every accepted Anthropic TypeScript method", () => {
     // Qualified against @anthropic-ai/sdk 1.14.0: 1.0 removed the legacy completions resource
     // and its HUMAN_PROMPT/AI_PROMPT exports, which no rule read, and kept the default and
-    // named `Anthropic` exports, `baseURL`, and byte-identical create/stream/countTokens
-    // signatures with a required `model`.
-    for (const method of ["create", "stream", "countTokens"]) {
+    // named `Anthropic` exports, `baseURL`, and byte-identical create/parse/stream/countTokens
+    // signatures with a required `model`. `parse` is the structured-output form of `create`.
+    for (const method of ["create", "stream", "parse", "countTokens"]) {
       expect(
         ruleEvidence(
           "src/claude.ts",
@@ -2057,7 +2071,7 @@ client.messages.create(model="gpt-old", messages=[])
     // Messages overload the rule accepts are unchanged from 1.8.0, where 1.0 had removed the
     // legacy completions resource that no rule read.
     for (const constructor of ["Anthropic", "AsyncAnthropic"]) {
-      for (const method of ["create", "stream", "count_tokens"]) {
+      for (const method of ["create", "stream", "parse", "count_tokens"]) {
         expect(
           ruleEvidence(
             "src/claude.py",

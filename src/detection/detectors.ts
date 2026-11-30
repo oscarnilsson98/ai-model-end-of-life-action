@@ -3426,8 +3426,11 @@ function methodRule(binding: ClientBinding, chain: readonly string[]): { ruleId:
     const accepted = new Set([
       "responses.create",
       "responses.stream",
+      // The structured-output helpers take the same request, `model` included.
+      "responses.parse",
       "chat.completions.create",
       "chat.completions.stream",
+      "chat.completions.parse",
       "embeddings.create",
       "images.generate",
       "images.edit",
@@ -3445,7 +3448,13 @@ function methodRule(binding: ClientBinding, chain: readonly string[]): { ruleId:
       : null;
   }
   if (binding.integration === "anthropic") {
-    return new Set(["messages.create", "messages.stream", "messages.countTokens", "messages.count_tokens"]).has(tail)
+    return new Set([
+      "messages.create",
+      "messages.stream",
+      "messages.parse",
+      "messages.countTokens",
+      "messages.count_tokens",
+    ]).has(tail)
       ? { ruleId: "messages-model", property: "model" }
       : null;
   }

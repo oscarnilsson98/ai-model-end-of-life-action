@@ -8019,7 +8019,7 @@ function alertFingerprint(findings) {
 }
 
 // src/detection/manifest.ts
-var DETECTOR_MANIFEST_VERSION = "3.0.0-11";
+var DETECTOR_MANIFEST_VERSION = "3.0.0-12";
 var DETECTOR_QUALIFICATION = Object.freeze([
   Object.freeze({
     ecosystem: "npm",
@@ -12194,8 +12194,10 @@ function methodRule(binding, chain) {
     const accepted = new Set([
       "responses.create",
       "responses.stream",
+      "responses.parse",
       "chat.completions.create",
       "chat.completions.stream",
+      "chat.completions.parse",
       "embeddings.create",
       "images.generate",
       "images.edit",
@@ -12209,7 +12211,13 @@ function methodRule(binding, chain) {
     } : null;
   }
   if (binding.integration === "anthropic") {
-    return new Set(["messages.create", "messages.stream", "messages.countTokens", "messages.count_tokens"]).has(tail) ? { ruleId: "messages-model", property: "model" } : null;
+    return new Set([
+      "messages.create",
+      "messages.stream",
+      "messages.parse",
+      "messages.countTokens",
+      "messages.count_tokens"
+    ]).has(tail) ? { ruleId: "messages-model", property: "model" } : null;
   }
   if (binding.integration === "google") {
     return new Set([
