@@ -8,6 +8,10 @@ updates:
       time: "05:17"
       timezone: Europe/Stockholm
     open-pull-requests-limit: 5
+    # A release must be a week old before it is proposed, so a compromised or yanked
+    # version has time to be caught upstream first. Security updates are exempt.
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: deps
     # Types describe the runtime they check against. The action runs on node24, and the
@@ -31,6 +35,8 @@ updates:
       time: "05:31"
       timezone: Europe/Stockholm
     open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: ci
     groups:

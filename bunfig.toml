@@ -1,0 +1,6 @@
+[install]
+# Resolve only releases at least seven days old (in seconds), the same floor Dependabot's
+# cooldown applies. `bun add` and `bun update` pick the newest version past it, and an
+# explicit version younger than that is refused, so a dependency added by hand waits as
+# long as one Dependabot proposes.
+minimumReleaseAge = 604800
