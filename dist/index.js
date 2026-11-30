@@ -8019,7 +8019,7 @@ function alertFingerprint(findings) {
 }
 
 // src/detection/manifest.ts
-var DETECTOR_MANIFEST_VERSION = "3.0.0-10";
+var DETECTOR_MANIFEST_VERSION = "3.0.0-11";
 var DETECTOR_QUALIFICATION = Object.freeze([
   Object.freeze({
     ecosystem: "npm",
@@ -8036,26 +8036,26 @@ var DETECTOR_QUALIFICATION = Object.freeze([
   Object.freeze({
     ecosystem: "npm",
     package: "@anthropic-ai/sdk",
-    version: "0.112.4",
-    sourceUrl: "https://www.npmjs.com/package/@anthropic-ai/sdk/v/0.112.4"
+    version: "1.14.0",
+    sourceUrl: "https://www.npmjs.com/package/@anthropic-ai/sdk/v/1.14.0"
   }),
   Object.freeze({
     ecosystem: "pypi",
     package: "anthropic",
-    version: "1.8.0",
-    sourceUrl: "https://pypi.org/project/anthropic/1.8.0/"
+    version: "2.14.0",
+    sourceUrl: "https://pypi.org/project/anthropic/2.14.0/"
   }),
   Object.freeze({
     ecosystem: "npm",
     package: "@google/genai",
-    version: "2.13.0",
-    sourceUrl: "https://www.npmjs.com/package/@google/genai/v/2.13.0"
+    version: "3.6.1",
+    sourceUrl: "https://www.npmjs.com/package/@google/genai/v/3.6.1"
   }),
   Object.freeze({
     ecosystem: "pypi",
     package: "google-genai",
-    version: "2.13.0",
-    sourceUrl: "https://pypi.org/project/google-genai/2.13.0/"
+    version: "3.6.1",
+    sourceUrl: "https://pypi.org/project/google-genai/3.6.1/"
   }),
   Object.freeze({
     ecosystem: "npm",
@@ -11873,13 +11873,15 @@ function clientBindings(tokens, language, analysis) {
     if (!endpoint.safe)
       return { platformResolution: "unknown", endpointSafe: false };
     const separator = language === "javascript" ? ":" : "=";
-    const vertexIndex = directArgumentPropertyValueIndex(arguments_, 0, arguments_.length, "vertexai", separator, language);
     const apiKeyIndex = directArgumentPropertyValueIndex(arguments_, 0, arguments_.length, language === "javascript" ? "apiKey" : "api_key", separator, language);
     const candidates = new Set;
-    if (vertexIndex !== null) {
-      const valueToken = arguments_[vertexIndex];
+    for (const modeFlag of ["vertexai", "enterprise"]) {
+      const flagIndex = directArgumentPropertyValueIndex(arguments_, 0, arguments_.length, modeFlag, separator, language);
+      if (flagIndex === null)
+        continue;
+      const valueToken = arguments_[flagIndex];
       const value = valueToken?.kind === "identifier" ? valueToken.value : undefined;
-      if (!isCompleteDirectValue(arguments_, vertexIndex)) {
+      if (!isCompleteDirectValue(arguments_, flagIndex)) {
         return { platformResolution: "ambiguous", endpointSafe: true };
       }
       if (value === "true" || value === "True")
@@ -12214,7 +12216,9 @@ function methodRule(binding, chain) {
       "models.generateContent",
       "models.generateContentStream",
       "models.generate_content",
-      "models.generate_content_stream"
+      "models.generate_content_stream",
+      "aio.models.generate_content",
+      "aio.models.generate_content_stream"
     ]).has(tail) ? { ruleId: "generate-model", property: "model" } : null;
   }
   if (binding.integration === "aws-bedrock") {

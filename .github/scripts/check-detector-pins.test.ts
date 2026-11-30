@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   collectPinDrift,
+  driftIdentity,
   latestVersionFrom,
   majorOf,
   registryUrl,
@@ -81,6 +82,30 @@ describe("detector qualification pin drift", () => {
       expect.objectContaining({ package: "openai", latest: nextMajor, majorChange: true }),
       expect.objectContaining({ package: "ai", latest: withinMajor, majorChange: false }),
     ]);
+  });
+
+  test("fingerprints pin drift by latest major, so patch releases are not news", () => {
+    const drift = (latest: string) => ({
+      ecosystem: "npm",
+      package: "@anthropic-ai/sdk",
+      pinned: "0.112.4",
+      latest,
+      majorChange: true,
+    });
+    // Issue #33 received a "drift changed" comment for each of these.
+    expect(driftIdentity(drift("1.14.0"))).toBe(driftIdentity(drift("1.13.0")));
+    expect(driftIdentity(drift("1.14.0"))).toBe(
+      "@anthropic-ai/sdk (npm): qualified 0.112.4, latest major 1",
+    );
+    // A further major is still a change worth a comment.
+    expect(driftIdentity(drift("2.0.0"))).not.toBe(driftIdentity(drift("1.14.0")));
+    // So is re-pinning, even onto a release in the same major.
+    expect(driftIdentity({ ...drift("2.0.0"), pinned: "1.14.0" })).not.toBe(
+      driftIdentity(drift("2.0.0")),
+    );
+    expect(driftIdentity(drift("nightly"))).toBe(
+      "@anthropic-ai/sdk (npm): qualified 0.112.4, latest major nightly",
+    );
   });
 
   test("reads the major component, tolerating a bare version", () => {

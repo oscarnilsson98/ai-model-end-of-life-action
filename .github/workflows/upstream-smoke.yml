@@ -49,6 +49,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           FEED_DRIFT: ${{ steps.feed.outputs.drift }}
           PIN_DRIFT: ${{ steps.pins.outputs.drift }}
+          PIN_IDENTITY: ${{ steps.pins.outputs.identity }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
@@ -57,8 +58,9 @@ jobs:
           # nobody has reviewed yet.
           existing="$(gh issue list --state open --search "$title in:title" --json number --jq '.[0].number // empty')"
           # Identity of what drifted, without the run link, so tomorrow's run can tell an
-          # unchanged report from a new one.
-          fingerprint="$(printf '%s\n--\n%s\n' "${FEED_DRIFT}" "${PIN_DRIFT}" | sha256sum | cut -d' ' -f1)"
+          # unchanged report from a new one. Pins contribute only their latest major: the exact
+          # latest release moves with every upstream patch, which is not news.
+          fingerprint="$(printf '%s\n--\n%s\n' "${FEED_DRIFT}" "${PIN_IDENTITY}" | sha256sum | cut -d' ' -f1)"
           {
             echo "The scheduled upstream-contract job observed drift from the reviewed baseline."
             echo

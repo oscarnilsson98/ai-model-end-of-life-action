@@ -2927,14 +2927,6 @@ function clientBindings(
     const endpoint = endpointSignal(arguments_);
     if (!endpoint.safe) return { platformResolution: "unknown", endpointSafe: false };
     const separator = language === "javascript" ? ":" : "=";
-    const vertexIndex = directArgumentPropertyValueIndex(
-      arguments_,
-      0,
-      arguments_.length,
-      "vertexai",
-      separator,
-      language,
-    );
     const apiKeyIndex = directArgumentPropertyValueIndex(
       arguments_,
       0,
@@ -2944,10 +2936,23 @@ function clientBindings(
       language,
     );
     const candidates = new Set<string>();
-    if (vertexIndex !== null) {
-      const valueToken = arguments_[vertexIndex];
+    // Both SDKs select the platform with `enterprise`, documenting `vertexai` as its legacy
+    // alias: either one set to true serves from Vertex AI. Reading only `vertexai` resolved
+    // `enterprise: true` with an API key to the Gemini API. When both are set and disagree
+    // the SDK throws, which leaves two candidates here and so stays ambiguous.
+    for (const modeFlag of ["vertexai", "enterprise"]) {
+      const flagIndex = directArgumentPropertyValueIndex(
+        arguments_,
+        0,
+        arguments_.length,
+        modeFlag,
+        separator,
+        language,
+      );
+      if (flagIndex === null) continue;
+      const valueToken = arguments_[flagIndex];
       const value = valueToken?.kind === "identifier" ? valueToken.value : undefined;
-      if (!isCompleteDirectValue(arguments_, vertexIndex)) {
+      if (!isCompleteDirectValue(arguments_, flagIndex)) {
         return { platformResolution: "ambiguous", endpointSafe: true };
       }
       if (value === "true" || value === "True") candidates.add("google-vertex");
@@ -3450,6 +3455,9 @@ function methodRule(binding: ClientBinding, chain: readonly string[]): { ruleId:
       "models.generateContentStream",
       "models.generate_content",
       "models.generate_content_stream",
+      // The Python client's async surface hangs off `client.aio`, not a separate class.
+      "aio.models.generate_content",
+      "aio.models.generate_content_stream",
     ]).has(tail)
       ? { ruleId: "generate-model", property: "model" }
       : null;

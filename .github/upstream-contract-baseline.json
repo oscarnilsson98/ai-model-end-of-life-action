@@ -18,6 +18,7 @@
     "anthropic",
     "azure",
     "cohere",
+    "fireworks-ai",
     "google",
     "google-vertex",
     "groq",

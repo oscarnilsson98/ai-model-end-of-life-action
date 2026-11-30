@@ -2030,9 +2030,32 @@ client.messages.create(model="gpt-old", messages=[])
     expect(customEndpoint?.servingPlatform).toBeUndefined();
   });
 
+  test("resolves every accepted Anthropic TypeScript method", () => {
+    // Qualified against @anthropic-ai/sdk 1.14.0: 1.0 removed the legacy completions resource
+    // and its HUMAN_PROMPT/AI_PROMPT exports, which no rule read, and kept the default and
+    // named `Anthropic` exports, `baseURL`, and byte-identical create/stream/countTokens
+    // signatures with a required `model`.
+    for (const method of ["create", "stream", "countTokens"]) {
+      expect(
+        ruleEvidence(
+          "src/claude.ts",
+          `import Anthropic from "@anthropic-ai/sdk";\nconst client = new Anthropic();\nclient.messages.${method}({ model: "gpt-old", max_tokens: 1, messages: [] });\n`,
+          "source.ts.anthropic.messages-model@1",
+        ),
+        `messages.${method}`,
+      ).toMatchObject({
+        modelId: "gpt-old",
+        servingPlatform: "anthropic",
+        platformResolution: "resolved",
+        policyEligible: true,
+      });
+    }
+  });
+
   test("resolves every accepted Anthropic Python method on both clients", () => {
-    // Qualified against anthropic 1.8.0 (PyPI): 1.0 removed the legacy completions resource,
-    // which no rule read, and kept `model` on every Messages overload the rule accepts.
+    // Qualified against anthropic 2.14.0 (PyPI): both clients, `base_url`, and `model` on every
+    // Messages overload the rule accepts are unchanged from 1.8.0, where 1.0 had removed the
+    // legacy completions resource that no rule read.
     for (const constructor of ["Anthropic", "AsyncAnthropic"]) {
       for (const method of ["create", "stream", "count_tokens"]) {
         expect(
@@ -2191,6 +2214,125 @@ ai.models.generate_content_stream(model="gpt-old", contents="hello")
         policyEligible: true,
       });
     }
+  });
+
+  test("reads Google's enterprise flag as the platform switch it is", () => {
+    // @google/genai 3.6.1 and google-genai 3.6.1 resolve the platform from `enterprise`
+    // first, documenting `vertexai` as its legacy alias, and throw when both are set and
+    // disagree. Reading `vertexai` alone left the documented Vertex form ambiguous and
+    // resolved `enterprise` plus an API key to the Gemini API with blocking authority.
+    const cases: ReadonlyArray<
+      readonly [name: string, path: string, source: string, platform: string | undefined]
+    > = [
+      [
+        "TypeScript enterprise",
+        "src/vertex.ts",
+        `import { GoogleGenAI } from "@google/genai";\nconst ai = new GoogleGenAI({ enterprise: true, project: "project", location: "us-central1" });\nai.models.generateContent({ model: "gpt-old", contents: "hello" });\n`,
+        "google-vertex",
+      ],
+      [
+        "Python enterprise",
+        "src/vertex.py",
+        `from google import genai\nai = genai.Client(enterprise=True, project="project", location="us-central1")\nai.models.generate_content(model="gpt-old", contents="hello")\n`,
+        "google-vertex",
+      ],
+      [
+        "enterprise off with an API key",
+        "src/google.ts",
+        `import { GoogleGenAI } from "@google/genai";\nconst ai = new GoogleGenAI({ enterprise: false, apiKey: key });\nai.models.generateContent({ model: "gpt-old", contents: "hello" });\n`,
+        "google",
+      ],
+      [
+        "enterprise and vertexai agreeing",
+        "src/vertex.py",
+        `from google import genai\nai = genai.Client(enterprise=True, vertexai=True, project="project", location="us-central1")\nai.models.generate_content(model="gpt-old", contents="hello")\n`,
+        "google-vertex",
+      ],
+      [
+        "enterprise with an API key (Vertex express mode)",
+        "src/vertex.py",
+        `from google import genai\nai = genai.Client(enterprise=True, api_key=key)\nai.models.generate_content(model="gpt-old", contents="hello")\n`,
+        undefined,
+      ],
+      [
+        "enterprise and vertexai disagreeing, which the SDK rejects",
+        "src/vertex.ts",
+        `import { GoogleGenAI } from "@google/genai";\nconst ai = new GoogleGenAI({ enterprise: true, vertexai: false });\nai.models.generateContent({ model: "gpt-old", contents: "hello" });\n`,
+        undefined,
+      ],
+      [
+        "a computed enterprise flag",
+        "src/vertex.ts",
+        `import { GoogleGenAI } from "@google/genai";\nconst ai = new GoogleGenAI({ enterprise: useVertex, apiKey: key });\nai.models.generateContent({ model: "gpt-old", contents: "hello" });\n`,
+        undefined,
+      ],
+    ];
+    for (const [name, path, source, platform] of cases) {
+      const ruleId = path.endsWith(".py")
+        ? "source.py.google-genai.generate-model@1"
+        : "source.ts.google-genai.generate-model@1";
+      const fact = ruleEvidence(path, source, ruleId);
+      if (platform === undefined) {
+        expect(fact, name).toMatchObject({
+          modelId: "gpt-old",
+          platformResolution: "ambiguous",
+          policyEligible: false,
+        });
+        expect(fact?.servingPlatform, name).toBeUndefined();
+      } else {
+        expect(fact, name).toMatchObject({
+          modelId: "gpt-old",
+          servingPlatform: platform,
+          platformResolution: "resolved",
+          policyEligible: true,
+        });
+      }
+    }
+  });
+
+  test("resolves every accepted Google method, including the Python async client", () => {
+    // Qualified against @google/genai 3.6.1 and google-genai 3.6.1: Models keeps the same
+    // members and `model` stays a required string. Python's async surface is `client.aio`,
+    // which the rule did not reach before, so async calls only ever produced lexical evidence.
+    const cases: ReadonlyArray<readonly [path: string, source: string, ruleId: string]> = [
+      ...["generateContent", "generateContentStream"].map((method) =>
+        [
+          "src/google.ts",
+          `import { GoogleGenAI } from "@google/genai";\nconst ai = new GoogleGenAI({ apiKey: key });\nawait ai.models.${method}({ model: "gpt-old", contents: "hello" });\n`,
+          "source.ts.google-genai.generate-model@1",
+        ] as const
+      ),
+      ...[
+        "models.generate_content",
+        "models.generate_content_stream",
+        "aio.models.generate_content",
+        "aio.models.generate_content_stream",
+      ].map((chain) =>
+        [
+          "src/google.py",
+          `from google import genai\nclient = genai.Client(api_key=key)\n${
+            chain.startsWith("aio.") ? "await " : ""
+          }client.${chain}(model="gpt-old", contents="hello")\n`,
+          "source.py.google-genai.generate-model@1",
+        ] as const
+      ),
+    ];
+    for (const [path, source, ruleId] of cases) {
+      expect(ruleEvidence(path, source, ruleId), source).toMatchObject({
+        modelId: "gpt-old",
+        servingPlatform: "google",
+        platformResolution: "resolved",
+        policyEligible: true,
+      });
+    }
+    // `aio` reaches the same Models methods only; an unrelated async member stays unmatched.
+    expect(
+      ruleEvidence(
+        "src/google.py",
+        `from google import genai\nclient = genai.Client(api_key=key)\nawait client.aio.models.embed_content(model="gpt-old", contents="hello")\n`,
+        "source.py.google-genai.generate-model@1",
+      ),
+    ).toBeUndefined();
   });
 
   test("keeps unspecified Google mode ambiguous and unsafe Google endpoints unresolved", () => {
